@@ -2,6 +2,10 @@
 <resources>
     <string name="AppName">Baigram</string>
     <string name="AppNameBeta">Baigram</string>
+    <string name="LoginWelcome">Welcome to use Baigram!</string>
+    <string name="LoginServer">Server</string>
+    <string name="ChooseServer">CHOOSE SERVER</string>
+    <string name="LoginServerHint">Enter the ID of the server you want to connect to.</string>
     <string name="LanguageName">English</string>
     <string name="English">English</string>
     <string name="LanguageNameInEnglish">English</string>
@@ -2753,7 +2757,7 @@
     <string name="AuthAnotherClientOk">Auth successfull</string>
     <string name="AuthAnotherClientDownloadClientUrl">https://getdesktop.telegram.org/</string>
     <string name="AuthAnotherWebClientUrl">https://web.telegram.org/</string>
-    <string name="AuthAnotherClientInfo1">Download Baigram on your computer from *getdesktop.telegram.org*.</string>
+    <string name="AuthAnotherClientInfo1">Download Baigram on your computer.</string>
     <string name="AuthAnotherClientInfo2">Run Baigram Desktop to get the QR code.</string>
     <string name="AuthAnotherClientInfo3">Scan the QR code to connect your account.</string>
     <string name="AuthAnotherClientUrl">This code can be used to allow someone to log in to your Baigram account.\n\nTo confirm Baigram login, please go to Settings &gt; Devices &gt; Scan QR and scan the code.</string>
@@ -3756,6 +3760,7 @@
     <string name="Cancel">Cancel</string>
     <string name="Reduce">Reduce</string>
     <string name="Close">Close</string>
+    <string name="Changelog">Changelog</string>
     <string name="Change">Change</string>
     <string name="Add">Add</string>
     <string name="Added">Added</string>
@@ -5367,11 +5372,11 @@
     <string name="AcceptSecretChats">Accept Secret Chats</string>
     <string name="AcceptSecretChatsDescription">Use this device for Secret Chats</string>
     <string name="TerminateSession">Terminate Session</string>
-    <string name="AuthAnotherClientInfo4">Link *Baigram Desktop* or *Baigram Web* by scanning the QR.</string>
+    <string name="AuthAnotherClientInfo4">Scan the QR code to log in to your Baigram account.</string>
     <string name="LinkDesktopDevice">Link Desktop Device</string>
     <string name="TerminateOldSessionHeader">Automatically terminate old sessions</string>
     <string name="IfInactiveFor">if inactive for</string>
-    <string name="AuthAnotherClientInfo5">Go to *getdesktop.telegram.org* or *web.telegram.org* to get a QR code</string>
+    <string name="AuthAnotherClientInfo5">Scan the QR code to log in to your Baigram account.</string>
     <string name="SessionsListInfo">The official Baigram app is available for Android, iPhone, iPad, Windows, macOS and Linux.</string>
     <string name="MigrateOldFolder">Migrate old folder to Scoped Storage</string>
     <string name="SelectThisDay">Select this day</string>
@@ -5428,6 +5433,7 @@
     <string name="ActionReactionsChangedList">un1 changed chat reactions:\n %1$s</string>
     <string name="NobodyViewed">Nobody viewed</string>
     <string name="QrCode">QR Code</string>
+    <string name="MyQrCode">My QR Code</string>
 
     <string name="PushReactHidden">New reaction to your message</string>
     <string name="PushReactText">%2$s to your "%3$s"</string>

@@ -60,6 +60,7 @@ import com.android.billingclient.api.Purchase;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.BillingController;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLoader;
@@ -1163,7 +1164,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                 final LaunchActivity launchActivity = (LaunchActivity) activity;
                 launchActivity.setNavigateToPremiumBot(true);
                 launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://t.me/" + premiumBot + "?start=" + startParam)), (Browser.Progress) null);
+                        Uri.parse(AppLinks.url(premiumBot + "?start=" + startParam))), (Browser.Progress) null);
             }
             return;
         }
@@ -1176,13 +1177,13 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     final MessagesController messagesController = MessagesController.getInstance(account);
                     if (!TextUtils.isEmpty(messagesController.premiumBotUsername)) {
                         launchActivity.setNavigateToPremiumBot(true);
-                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + messagesController.premiumBotUsername + "?start=" + source)), (Browser.Progress) null);
+                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.url(messagesController.premiumBotUsername + "?start=" + source))), (Browser.Progress) null);
                     } else if (!TextUtils.isEmpty(messagesController.premiumInvoiceSlug)) {
-                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$" + messagesController.premiumInvoiceSlug)), (Browser.Progress) null);
+                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.url("$" + messagesController.premiumInvoiceSlug))), (Browser.Progress) null);
                     }
                 } else {
                     final Uri uri = Uri.parse(selectedTier.subscriptionOption.bot_url);
-                    if (uri.getHost().equals("t.me")) {
+                    if (uri.getHost().equals("t.me") || AppLinks.isLinkHost(uri.getHost())) {
                         if (!uri.getPath().startsWith("/$") && !uri.getPath().startsWith("/invoice/")) {
                             launchActivity.setNavigateToPremiumBot(true);
                         }

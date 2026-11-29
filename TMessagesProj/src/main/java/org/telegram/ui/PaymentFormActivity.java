@@ -96,6 +96,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ContactsController;
@@ -1254,7 +1255,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                         shouldNavigateBack = !url.equals(webViewUrl);
                         try {
                             Uri uri = Uri.parse(url);
-                            if ("t.me".equals(uri.getHost())) {
+                            if ("t.me".equals(uri.getHost()) || AppLinks.isLinkHost(uri.getHost())) {
                                 goToNextStep();
                                 return true;
                             }
@@ -2536,7 +2537,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                         public boolean shouldOverrideUrlLoading(WebView view, String url) {
                             try {
                                 Uri uri = Uri.parse(url);
-                                if ("t.me".equals(uri.getHost())) {
+                                if ("t.me".equals(uri.getHost()) || AppLinks.isLinkHost(uri.getHost())) {
                                     goToNextStep();
                                     return true;
                                 }

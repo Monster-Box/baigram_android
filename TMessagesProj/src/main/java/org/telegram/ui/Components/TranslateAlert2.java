@@ -52,6 +52,7 @@ import com.google.common.base.Charsets;
 import org.json.JSONArray;
 import org.json.JSONTokener;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LanguageDetector;
 import org.telegram.messenger.LocaleController;
@@ -860,7 +861,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                     newEntity.length = entity.length;
                     received.entities.set(i, newEntity);
                 } else if (
-                    entity.url.startsWith("https://t.me/") &&
+                    (entity.url.startsWith("https://t.me/") || entity.url.startsWith("https://" + AppLinks.host() + "/")) &&
                     text.startsWith("@") &&
                     TextUtils.equals(text.substring(1), entity.url.substring(13))
                 ) {

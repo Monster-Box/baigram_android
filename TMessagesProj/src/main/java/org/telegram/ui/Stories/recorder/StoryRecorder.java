@@ -476,7 +476,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         } else {
             fromSourceView = null;
             openType = 0;
-            fromRect.set(0, dp(100), AndroidUtilities.displaySize.x, dp(100) + AndroidUtilities.displaySize.y);
+            fromRect.set(-AndroidUtilities.displaySize.x, 0, 0, AndroidUtilities.displaySize.y);
             fromRounding = dp(8);
         }
         previewContainer.setBackgroundColor(openType == 1 || openType == 0 ? 0 : 0xff1f1f1f);
@@ -527,7 +527,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             fromSourceView.hide();
         } else {
             openType = 0;
-            fromRect.set(0, dp(100), AndroidUtilities.displaySize.x, dp(100) + AndroidUtilities.displaySize.y);
+            fromRect.set(-AndroidUtilities.displaySize.x, 0, 0, AndroidUtilities.displaySize.y);
             fromRounding = dp(8);
         }
         containerView.updateBackground();
@@ -600,7 +600,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             fromSourceView.hide();
         } else {
             openType = 0;
-            fromRect.set(0, dp(100), AndroidUtilities.displaySize.x, dp(100) + AndroidUtilities.displaySize.y);
+            fromRect.set(-AndroidUtilities.displaySize.x, 0, 0, AndroidUtilities.displaySize.y);
             fromRounding = dp(8);
         }
         containerView.updateBackground();
@@ -655,7 +655,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             fromSourceView.hide();
         } else {
             openType = 0;
-            fromRect.set(0, dp(100), AndroidUtilities.displaySize.x, dp(100) + AndroidUtilities.displaySize.y);
+            fromRect.set(-AndroidUtilities.displaySize.x, 0, 0, AndroidUtilities.displaySize.y);
             fromRounding = dp(8);
         }
         containerView.updateBackground();
@@ -721,7 +721,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             fromSourceView.hide();
         } else {
             openType = 0;
-            fromRect.set(0, dp(100), AndroidUtilities.displaySize.x, dp(100) + AndroidUtilities.displaySize.y);
+            fromRect.set(-AndroidUtilities.displaySize.x, 0, 0, AndroidUtilities.displaySize.y);
             fromRounding = dp(8);
         }
         containerView.updateBackground();
@@ -794,7 +794,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             fromSourceView.hide();
         } else {
             openType = 0;
-            fromRect.set(0, dp(100), AndroidUtilities.displaySize.x, dp(100) + AndroidUtilities.displaySize.y);
+            fromRect.set(-AndroidUtilities.displaySize.x, 0, 0, AndroidUtilities.displaySize.y);
             fromRounding = dp(8);
         }
 

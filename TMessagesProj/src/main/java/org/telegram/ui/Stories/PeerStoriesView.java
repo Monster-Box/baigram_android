@@ -72,6 +72,7 @@ import androidx.recyclerview.widget.ChatListItemAnimator;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildVars;
@@ -7100,18 +7101,18 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                     return null;
                 }
                 if (currentStory.isLive) {
-                    return String.format(Locale.US, "https://t.me/%1$s/s/live", UserObject.getPublicUsername(user));
+                    return AppLinks.url(String.format(Locale.US, "%1$s/s/live", UserObject.getPublicUsername(user)));
                 }
-                return String.format(Locale.US, "https://t.me/%1$s/s/%2$s", UserObject.getPublicUsername(user), currentStory.storyItem.id);
+                return AppLinks.url(String.format(Locale.US, "%1$s/s/%2$s", UserObject.getPublicUsername(user), currentStory.storyItem.id));
             } else {
                 TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
                 if (ChatObject.getPublicUsername(chat) == null) {
                     return null;
                 }
                 if (currentStory.isLive) {
-                    return String.format(Locale.US, "https://t.me/%1$s/s/live", ChatObject.getPublicUsername(chat));
+                    return AppLinks.url(String.format(Locale.US, "%1$s/s/live", ChatObject.getPublicUsername(chat)));
                 }
-                return String.format(Locale.US, "https://t.me/%1$s/s/%2$s", ChatObject.getPublicUsername(chat), currentStory.storyItem.id);
+                return AppLinks.url(String.format(Locale.US, "%1$s/s/%2$s", ChatObject.getPublicUsername(chat), currentStory.storyItem.id));
             }
         }
 

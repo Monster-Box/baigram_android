@@ -93,6 +93,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private BlurredBackgroundDrawable glassDrawable;
     private Drawable glassDrawableBack;
     private Drawable glassDrawableMenu;
+    //fix flat mode: keep glass layout but skip rounded glass blocks
+    private boolean glassDrawablesEnabled = true;
     private INavigationLayout.BackButtonState backButtonState = INavigationLayout.BackButtonState.BACK;
     public ImageView backButtonImageView;
     private BackupImageView avatarSearchImageView;
@@ -208,6 +210,25 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
         setupGlass(factory, colorProvider, false);
+    }
+
+    //fix flat top bar: solid color, no floating glass cards
+    public void setGlassDrawablesEnabled(boolean enabled) {
+        if (glassDrawablesEnabled == enabled) {
+            return;
+        }
+        glassDrawablesEnabled = enabled;
+        if (!enabled) {
+            setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
+            if (menu != null) {
+                menu.setGlassMode(false);
+            }
+            if (actionMode != null) {
+                actionMode.setGlassMode(false);
+            }
+        }
+        requestLayout();
+        invalidate();
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory,
@@ -2162,7 +2183,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        if (glassDrawable != null && !glassOnlyBack) {
+        if (glassDrawablesEnabled && glassDrawable != null && !glassOnlyBack) {
             final int menuWidthWithPadding = menuWidth + (hasForcedMenuWidth ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
             final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, p + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
 
@@ -2186,11 +2207,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawable.setBounds(left, t, right, b);
             glassDrawable.draw(canvas);
         }
-        if (glassDrawableBack != null && hasBackButton) {
+        if (glassDrawablesEnabled && glassDrawableBack != null && hasBackButton) {
             glassDrawableBack.setBounds(0, t, s + p * 2, b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack) {
+        if (glassDrawablesEnabled && glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);

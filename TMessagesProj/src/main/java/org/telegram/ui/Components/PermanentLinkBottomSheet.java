@@ -16,6 +16,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
@@ -124,7 +125,7 @@ public class PermanentLinkBottomSheet extends BottomSheet {
 
         TLRPC.Chat chat = MessagesController.getInstance(UserConfig.selectedAccount).getChat(chatId);
         if (chat != null && ChatObject.isPublic(chat)) {
-            linkActionView.setLink("https://t.me/" + ChatObject.getPublicUsername(chat));
+            linkActionView.setLink(AppLinks.url(ChatObject.getPublicUsername(chat)));
             manage.setVisibility(View.GONE);
         } else if (info != null && info.exported_invite != null) {
             linkActionView.setLink(info.exported_invite.link);

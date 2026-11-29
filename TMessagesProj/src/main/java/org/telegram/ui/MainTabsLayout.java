@@ -55,11 +55,27 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
     }
 
+    private boolean fullWidthTabs;
+    private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    //fix wechat style: tabs fill the whole bar with equal cells
+    public void setFullWidthTabs(boolean fullWidthTabs) {
+        if (this.fullWidthTabs != fullWidthTabs) {
+            this.fullWidthTabs = fullWidthTabs;
+            requestLayout();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
         final int tabHeight = height - getPaddingTop() - getPaddingBottom();
+
+        if (fullWidthTabs) {
+            measureFullWidthTabs(width, height);
+            return;
+        }
 
         if (maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
@@ -150,6 +166,55 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY));
         }
 
+        calculateTotalSizesAfterMeasure();
+    }
+
+    private void measureFullWidthTabs(int width, int height) {
+        final int tabHeight = height - getPaddingTop() - getPaddingBottom();
+        final int availableWidth = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+
+        int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
+        for (int pass = 0; pass < PASS_TEXT_SIZES_DP.length; pass++) {
+            measureTabTexts(PASS_TEXT_SIZES_DP[pass]);
+            final int count = Math.max(1, visibleChildCount);
+            final int cellWidth = availableWidth / count;
+            final int padding = dp(PASS_PADDINGS_DP[pass]);
+            if (biggestTabTextWidth + padding * 2 <= cellWidth || pass == PASS_TEXT_SIZES_DP.length - 1) {
+                chosenPass = pass;
+                break;
+            }
+        }
+        applyPassTextSize(chosenPass);
+
+        final int count = visibleChildCount;
+        if (count <= 0) {
+            setMeasuredDimension(width, height);
+            calculateTotalSizesAfterMeasure();
+            return;
+        }
+
+        final int cellWidth = availableWidth / count;
+        int usedWidth = 0;
+        int visibleIndex = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            final View child = getChildAt(a);
+            if (!isViewVisible(child)) {
+                tabsWidth[a] = 0;
+                tabsLeftPos[a] = usedWidth;
+                continue;
+            }
+
+            final int childWidth = visibleIndex == count - 1 ? availableWidth - usedWidth : cellWidth;
+            tabsWidth[a] = childWidth;
+            tabsLeftPos[a] = usedWidth;
+            usedWidth += childWidth;
+            visibleIndex++;
+            child.measure(
+                MeasureSpec.makeMeasureSpec(childWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY));
+        }
+
+        setMeasuredDimension(width, height);
         calculateTotalSizesAfterMeasure();
     }
 
@@ -309,7 +374,13 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (drawCustomSelector) {
+        if (fullWidthTabs) {
+            dividerPaint.setColor(Theme.getColor(Theme.key_divider, resourcesProvider));
+            canvas.drawRect(0, 0, getWidth(), AndroidUtilities.dpf2(0.66f), dividerPaint);
+        }
+
+        //fix no telegram pill in flat full width bar
+        if (drawCustomSelector && !fullWidthTabs) {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();

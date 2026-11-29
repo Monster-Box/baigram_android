@@ -37,6 +37,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
@@ -834,7 +835,7 @@ public class ManageLinksActivity extends BaseFragment implements NotificationCen
                     linkActionView.setCanEdit(adminId == getAccountInstance().getUserConfig().clientUserId);
                     if (isPublic && adminId == getAccountInstance().getUserConfig().clientUserId) {
                         if (info != null) {
-                            linkActionView.setLink("https://t.me/" + ChatObject.getPublicUsername(currentChat));
+                            linkActionView.setLink(AppLinks.url(ChatObject.getPublicUsername(currentChat)));
                             linkActionView.setUsers(0, null);
                             linkActionView.hideRevokeOption(true);
                         }
@@ -1355,14 +1356,16 @@ public class ManageLinksActivity extends BaseFragment implements NotificationCen
             }
             ((MarginLayoutParams) textLayout.getLayoutParams()).rightMargin = rightMargin;
 
+            final String linkPrefix = MessagesController.getInstance(currentAccount).linkPrefix;
+            final String fullLinkPrefix = "https://" + linkPrefix + "/";
             if (!TextUtils.isEmpty(invite.title)) {
                 SpannableStringBuilder builder = new SpannableStringBuilder(invite.title);
                 Emoji.replaceEmoji(builder, titleView.getPaint().getFontMetricsInt(), false);
                 titleView.setText(builder);
-            } else if (invite.link.startsWith("https://t.me/+")) {
-                titleView.setText(MessagesController.getInstance(currentAccount).linkPrefix + "/" + invite.link.substring("https://t.me/+".length()));
-            } else if (invite.link.startsWith("https://t.me/joinchat/")) {
-                titleView.setText(invite.link.substring("https://t.me/joinchat/".length()));
+            } else if (invite.link.startsWith(fullLinkPrefix + "+")) {
+                titleView.setText(linkPrefix + "/+" + invite.link.substring((fullLinkPrefix + "+").length()));
+            } else if (invite.link.startsWith(fullLinkPrefix + "joinchat/")) {
+                titleView.setText(invite.link.substring(fullLinkPrefix.length() + "joinchat/".length()));
             } else if (invite.link.startsWith("https://")) {
                 titleView.setText(invite.link.substring("https://".length()));
             } else {

@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -76,6 +77,19 @@ public class ChatInputViewsContainer extends FrameLayout {
     public boolean drawInputBackground = true;
     public BlurredBackgroundDrawable blurredBackgroundDrawable;
     private BlurredBackgroundDrawable underKeyboardBackgroundDrawable;
+
+    //fix flat input bar, no floating glass bubble
+    private boolean flatStyle;
+    private int flatColor;
+    private int flatDividerColor;
+    private final Paint flatPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public void setFlatStyle(boolean flat, int backgroundColor, int dividerColor) {
+        flatStyle = flat;
+        flatColor = backgroundColor;
+        flatDividerColor = dividerColor;
+        invalidate();
+    }
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(dp(7));
@@ -258,6 +272,17 @@ public class ChatInputViewsContainer extends FrameLayout {
         );
 
         final int blurTop = getMeasuredHeight() - currentBlurredHeight;
+
+        if (flatStyle) {
+            flatPaint.setColor(flatColor);
+            canvas.drawRect(0, blurTop, getMeasuredWidth(), getMeasuredHeight(), flatPaint);
+            if (flatDividerColor != 0) {
+                flatPaint.setColor(flatDividerColor);
+                canvas.drawRect(0, blurTop, getMeasuredWidth(), blurTop + Math.max(1, dp(1) / 2), flatPaint);
+            }
+            super.dispatchDraw(canvas);
+            return;
+        }
 
         tmpRect.set(
             Math.round(inputBubbleOffsetLeft),

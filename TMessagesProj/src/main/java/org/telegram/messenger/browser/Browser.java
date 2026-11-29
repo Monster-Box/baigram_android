@@ -23,6 +23,7 @@ import android.text.TextUtils;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.CustomTabsCopyReceiver;
@@ -213,6 +214,19 @@ public class Browser {
         if (link.startsWith("https://t.me/")) {
             return link.substring(13);
         }
+        //fix: also parse the server-configured display link
+        final String linkHost = AppLinks.host();
+        if (!TextUtils.isEmpty(linkHost) && !"t.me".equals(linkHost)) {
+            if (link.startsWith(linkHost + "/")) {
+                return link.substring(linkHost.length() + 1);
+            }
+            if (link.startsWith("http://" + linkHost + "/")) {
+                return link.substring(linkHost.length() + 8);
+            }
+            if (link.startsWith("https://" + linkHost + "/")) {
+                return link.substring(linkHost.length() + 9);
+            }
+        }
         Matcher prefixMatcher = LaunchActivity.PREFIX_T_ME_PATTERN.matcher(link);
         if (prefixMatcher.find()) {
             return prefixMatcher.group(1);
@@ -224,6 +238,7 @@ public class Browser {
         return (
             isTelegraphUrl(url, false, true) ||
             url.matches("^(https://)?t\\.me/iv\\??(/.*|$)") || // t.me/iv?
+            url.matches("^(https://)?" + Pattern.quote(AppLinks.host()) + "/iv\\??(/.*|$)") || //fix: configured link /iv
             url.matches("^(https://)?telegram\\.org/(blog|tour)(/.*|$)") || // telegram.org/blog, telegram.org/tour
             url.matches("^(https://)?fragment\\.com(/.*|$)") // fragment.com
         );
@@ -678,8 +693,11 @@ public class Browser {
     }
 
     public static boolean isInternalUri(Uri uri, boolean all, boolean[] forceBrowser) {
+        //fix: treat the configured deep link scheme as tg
+        uri = AppLinks.normalizeUri(uri);
         String host = AndroidUtilities.getHostAuthority(uri);
         host = host != null ? host.toLowerCase() : "";
+        final String configuredLinkHost = AppLinks.host();
 
         if (MessagesController.getInstance(UserConfig.selectedAccount).authDomains.contains(host)) {
             if (forceBrowser != null) {
@@ -724,7 +742,7 @@ public class Browser {
                 }
                 return true;
             }
-        } else if ("telegram.me".equals(host) || "t.me".equals(host)) {
+        } else if ("telegram.me".equals(host) || "t.me".equals(host) || host.equals(configuredLinkHost)) {
             String path = uri.getPath();
             if (path != null && path.length() > 1) {
                 if (all) {

@@ -41,19 +41,40 @@ android {
         coreLibraryDesugaringEnabled true
     }
 
+    def secureStoreFile = project.findProperty('BAIGRAM_STORE_FILE')
+    def secureStorePassword = project.findProperty('BAIGRAM_STORE_PASSWORD')
+    def secureKeyAlias = project.findProperty('BAIGRAM_KEY_ALIAS')
+    def secureKeyPassword = project.findProperty('BAIGRAM_KEY_PASSWORD')
+    def useSecureSigning = secureStoreFile != null
+
     signingConfigs {
         debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (useSecureSigning) {
+                storeFile file(secureStoreFile)
+                storePassword secureStorePassword
+                keyAlias secureKeyAlias
+                keyPassword secureKeyPassword
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
 
         release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            //fix: real release key comes from gradle user home, never from the repo
+            if (useSecureSigning) {
+                storeFile file(secureStoreFile)
+                storePassword secureStorePassword
+                keyAlias secureKeyAlias
+                keyPassword secureKeyPassword
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
     }
 
@@ -135,7 +156,7 @@ android {
         }
         afat {
             ndk {
-                abiFilters "arm64-v8a"
+                abiFilters "armeabi-v7a"
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
@@ -148,6 +169,81 @@ android {
             }
             ext {
                 abiVersionCode = 9
+            }
+            buildConfigField "boolean", "BUNDLE", "false"
+        }
+        universal {
+            ndk {
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            }
+            sourceSets.debug {
+                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
+            }
+            sourceSets.release {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
+            }
+            ext {
+                abiVersionCode = 0
+            }
+            buildConfigField "boolean", "BUNDLE", "false"
+        }
+        armv7 {
+            ndk {
+                abiFilters "armeabi-v7a"
+            }
+            sourceSets.debug {
+                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
+            }
+            sourceSets.release {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
+            }
+            ext {
+                abiVersionCode = 4
+            }
+            buildConfigField "boolean", "BUNDLE", "false"
+        }
+        arm64 {
+            ndk {
+                abiFilters "arm64-v8a"
+            }
+            sourceSets.debug {
+                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
+            }
+            sourceSets.release {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
+            }
+            ext {
+                abiVersionCode = 3
+            }
+            buildConfigField "boolean", "BUNDLE", "false"
+        }
+        x86 {
+            ndk {
+                abiFilters "x86"
+            }
+            sourceSets.debug {
+                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
+            }
+            sourceSets.release {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
+            }
+            ext {
+                abiVersionCode = 6
+            }
+            buildConfigField "boolean", "BUNDLE", "false"
+        }
+        x64 {
+            ndk {
+                abiFilters "x86_64"
+            }
+            sourceSets.debug {
+                manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
+            }
+            sourceSets.release {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_SDK23.xml'
+            }
+            ext {
+                abiVersionCode = 8
             }
             buildConfigField "boolean", "BUNDLE", "false"
         }

@@ -45,6 +45,8 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
@@ -119,6 +121,7 @@ import me.vkryl.android.animator.FactorAnimator;
 
 public class ContactsActivity extends BaseFragment implements FactorAnimator.Target, NotificationCenter.NotificationCenterDelegate, MainTabsActivity.TabFragmentDelegate, WindowAnimatedInsetsProvider.Listener {
     private final int ADDITIONAL_LIST_HEIGHT_DP = Build.VERSION.SDK_INT >= 31 ? 48 : 0;
+    private static final int QR_ROW_HEIGHT_DP = 56;
 
     private static final int ANIMATOR_ID_SEARCH_FIELD_VISIBLE = 0;
 //    private static final int ANIMATOR_ID_SEARCH_FIELD_HEIGHT = 1;
@@ -171,6 +174,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private String initialSearchString;
     private HeaderShadowView headerShadowView;
     private FragmentSearchField searchField;
+    private View qrRow;
 
     private AlertDialog permissionDialog;
     private boolean askAboutContacts = true;
@@ -512,7 +516,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 measureChildWithMargins(actionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
-                ((MarginLayoutParams) emptyView.getLayoutParams()).topMargin = actionBar.getMeasuredHeight() + dp(DialogsActivity.SEARCH_FIELD_HEIGHT);
+                ((MarginLayoutParams) emptyView.getLayoutParams()).topMargin = actionBar.getMeasuredHeight() + dp(DialogsActivity.SEARCH_FIELD_HEIGHT) + qrRowExtraHeight();
                 ((MarginLayoutParams) headerShadowView.getLayoutParams()).topMargin = actionBar.getMeasuredHeight();
 
                 checkUi_listViewPadding();
@@ -563,6 +567,12 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         scrollHelper = new RecyclerAnimationScrollHelper(listView, layoutManager);
         scrollHelper.setScrollListener(this::blur3_InvalidateBlur);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT, 0, -ADDITIONAL_LIST_HEIGHT_DP, 0, -ADDITIONAL_LIST_HEIGHT_DP));
+
+        if (hasMainTabs) {
+            //fix: my qr entry sits right under the search field
+            qrRow = createQrRow(context);
+            contentView.addView(qrRow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, QR_ROW_HEIGHT_DP, Gravity.TOP));
+        }
 
         contentView.addView(searchField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 52, Gravity.TOP, 6, 0, 6, 0));
 
@@ -1600,6 +1610,46 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         checkUi_emptyView();
     }
 
+    private View createQrRow(Context context) {
+        FrameLayout row = new FrameLayout(context);
+        row.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        row.setContentDescription(getString(R.string.MyQrCode));
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.HORIZONTAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView icon = new ImageView(context);
+        icon.setScaleType(ImageView.ScaleType.CENTER);
+        icon.setImageResource(R.drawable.msg_qrcode);
+        icon.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.MULTIPLY));
+        content.addView(icon, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 18, 0, 0, 0));
+
+        TextView title = new TextView(context);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        title.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        title.setText(getString(R.string.MyQrCode));
+        content.addView(title, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 18, 0, 16, 0));
+
+        row.addView(content, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        View divider = new View(context);
+        divider.setBackgroundColor(getThemedColor(Theme.key_divider));
+        row.addView(divider, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 1, Gravity.BOTTOM));
+
+        row.setOnClickListener(v -> {
+            Bundle args = new Bundle();
+            args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+            presentFragment(new QrActivity(args));
+        });
+        return row;
+    }
+
+    private int qrRowExtraHeight() {
+        //fix: 56dp row + 4dp the search field pokes into the action bar
+        return qrRow != null ? dp(QR_ROW_HEIGHT_DP + 4) : 0;
+    }
+
     private void checkUi_emptyView() {
         if (emptyView != null) {
             emptyView.setKeyboardHeight(Math.max(navigationBarHeight + additionNavigationBarHeight, imeInsetAnimatedHeight), false);
@@ -1609,7 +1659,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private void checkUi_listViewPadding() {
         listView.setPadding(
             0,
-            dp(ADDITIONAL_LIST_HEIGHT_DP + 44) + actionBar.getMeasuredHeight(),
+            dp(ADDITIONAL_LIST_HEIGHT_DP + 44) + actionBar.getMeasuredHeight() + qrRowExtraHeight(),
             0,
             dp(ADDITIONAL_LIST_HEIGHT_DP) + navigationBarHeight + additionNavigationBarHeight
         );
@@ -1628,22 +1678,29 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     }
 
     private void checkUi_searchFieldY() {
-        float top = listView.getY() + listView.getPaddingTop();
+        //fix: extra qr row padding must not push the search field down
+        final int qrExtra = qrRowExtraHeight();
+        final float listTop = listView.getY() + listView.getPaddingTop() - qrExtra;
+        float top = listTop;
         for (int i = 0; i < listView.getChildCount(); ++i) {
             final View child = listView.getChildAt(i);
             final int position = listView.getChildAdapterPosition(child);
             if (position == 0) {
                 final RecyclerView.ItemDecoration decoration = listView.getItemDecorationAt(i);
                 decoration.getItemOffsets(AndroidUtilities.rectTmp2, child, listView, listView.mState);
-                top = listView.getY() + (child.getY() - (listViewAdapter.isEmptyWithMainTabs ? 0 : AndroidUtilities.rectTmp2.top));
+                top = listView.getY() + (child.getY() - (listViewAdapter.isEmptyWithMainTabs ? 0 : AndroidUtilities.rectTmp2.top)) - qrExtra;
                 break;
             } else if (position > 0) {
                 top = -dp(52);
                 break;
             }
         }
-        searchField.setTranslationY(lerp(top, listView.getY() + listView.getPaddingTop(), animatorSearchHasQuery.getFloatValue()) - dp(48));
-        animatorSearchFieldVisible.setValue(top > listView.getY() + listView.getPaddingTop() - dp(12), true);
+        searchField.setTranslationY(lerp(top, listTop, animatorSearchHasQuery.getFloatValue()) - dp(48));
+        animatorSearchFieldVisible.setValue(top > listTop - dp(12), true);
+        if (qrRow != null) {
+            //fix: qr row follows the search field, slides away together when scrolling
+            qrRow.setTranslationY(searchField.getTranslationY() + dp(52));
+        }
     }
 
     private void checkUi_sortItem() {

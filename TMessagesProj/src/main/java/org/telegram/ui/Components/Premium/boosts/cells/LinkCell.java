@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -66,8 +67,8 @@ public class LinkCell extends FrameLayout {
 
     public void setSlug(String slug) {
         this.slug = slug;
-        this.link = "https://t.me/giftcode/" + slug;
-        linkView.setText("t.me/giftcode/" + slug);
+        this.link = AppLinks.url("giftcode/" + slug);
+        linkView.setText(AppLinks.host() + "/giftcode/" + slug);
     }
 
     public void hideSlug(Runnable onHiddenLinkClicked) {

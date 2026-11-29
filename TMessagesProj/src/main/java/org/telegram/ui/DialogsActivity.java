@@ -261,6 +261,7 @@ import org.telegram.ui.Components.ViewPagerFixed;
 import org.telegram.ui.Stories.DialogStoriesCell;
 import org.telegram.ui.Stories.StoriesController;
 import org.telegram.ui.Stories.StoriesListPlaceProvider;
+import org.telegram.ui.Stories.StoryViewer;
 import org.telegram.ui.Stories.UserListPoller;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Stories.recorder.StoryRecorder;
@@ -504,6 +505,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
     private ActionBarMenuItem optionsItem;
+    private ActionBarMenuItem newMessageItem;
     private ActionBarMenuItem speedItem;
     public static boolean switchingTheme;
     private ActionBarMenuItem doneItem;
@@ -798,6 +800,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         private VelocityTracker velocityTracker;
         private boolean globalIgnoreLayout;
         private int[] pos = new int[2];
+
+        //fix left edge swipe tracking for stories
+        private boolean storyEdgeTracking;
+        private float storyEdgeStartX;
+        private float storyEdgeStartY;
 
         private boolean prepareForMoving(MotionEvent ev, boolean forward) {
             int id = filterTabsView.getNextPageId(forward);
@@ -1225,6 +1232,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            //fix let app receive left edge swipe instead of system back gesture
+            updateSystemGestureExclusion(h);
+        }
+
+        private void updateSystemGestureExclusion(int h) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && h > 0) {
+                final int edge = dp(24);
+                final int size = Math.min(dp(200), h);
+                final int top = (h - size) / 2;
+                setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, top, edge, top + size)));
+            }
+        }
+
+        @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             final int count = getChildCount();
 
@@ -1587,6 +1610,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
+            //fix swipe in from left edge to open stories
+            if (initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0 && !isArchive() && !onlySelect && !searching && !rightSlidingDialogContainer.hasFragment()) {
+                final int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    storyEdgeStartX = ev.getX();
+                    storyEdgeStartY = ev.getY();
+                    storyEdgeTracking = storyEdgeStartX <= dp(22);
+                } else if (action == MotionEvent.ACTION_MOVE && storyEdgeTracking) {
+                    final float dx = ev.getX() - storyEdgeStartX;
+                    final float dy = Math.abs(ev.getY() - storyEdgeStartY);
+                    if (dx > dp(72) && dx > dy * 1.5f) {
+                        storyEdgeTracking = false;
+                        //fix swipe from left edge opens story recorder
+                        openStoriesRecorder();
+                        return true;
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    storyEdgeTracking = false;
+                }
+            }
             return clickHelper.onTouchEvent(this, ev) || super.dispatchTouchEvent(ev);
         }
 
@@ -2979,7 +3022,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         BirthdayController.getInstance(currentAccount).check();
-        additionNavigationBarHeight = hasMainTabs ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        additionNavigationBarHeight = hasMainTabs ? dp(MAIN_TABS_HEIGHT) : 0;
         additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
         return true;
@@ -3453,6 +3496,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 getContactsController().loadGlobalPrivacySetting();
                 showItemOptions();
                 return true;
+            });
+
+            //fix new chat moved from fab to action bar
+            newMessageItem = menu.addItem(5, R.drawable.ic_ab_compose);
+            newMessageItem.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
+            newMessageItem.setOnClickListener(v -> {
+                if (MessagesController.getInstance(currentAccount).isFrozen()) {
+                    AccountFrozenAlert.show(currentAccount);
+                    return;
+                }
+                openWriteContacts();
             });
         }
 
@@ -7367,11 +7421,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 showArchiveHelp();
             }
         }
-        if (canShowStoryHint && !storyHintShown && storyHint != null && storiesEnabled) {
-            storyHintShown = true;
-            canShowStoryHint = false;
-            storyHint.show();
-        }
+        //fix story hint removed, posting is now a left edge swipe
         AndroidUtilities.runOnUIThread(this::createSearchViewPager, 200);
     }
 
@@ -8848,10 +8898,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
         if (floatingButton3 != null) {
-            floatingButton3.setButtonVisible(isVisible, animated);
+            //fix compose button lives in action bar now, keep fab only for widget done
+            floatingButton3.setButtonVisible(isVisible && initialDialogsType == DIALOGS_TYPE_WIDGET, animated);
         }
         if (floatingButtonStories != null) {
-            floatingButtonStories.setButtonVisible(isVisible, animated);
+            //fix story posting entry moved to left edge swipe
+            floatingButtonStories.setButtonVisible(false, animated);
         }
     }
 
@@ -8876,9 +8928,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final boolean storiesEnabled = getMessagesController().storiesEnabled();
         if (this.storiesEnabled != storiesEnabled) {
             updateFloatingButtonOffset();
-            if (!this.storiesEnabled && storiesEnabled && storyHint != null) {
-                storyHint.show();
-            }
             this.storiesEnabled = storiesEnabled;
         }
 
@@ -13494,10 +13543,50 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }, 0);
     }
 
+    //fix open stories from dialog list left edge swipe
+    private void openStoriesFromLeftEdge() {
+        final StoriesController storiesController = MessagesController.getInstance(currentAccount).getStoriesController();
+        if (!MessagesController.getInstance(currentAccount).storiesEnabled()) {
+            return;
+        }
+        final long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
+        final ArrayList<Long> peerIds = new ArrayList<>();
+        int position = 0;
+        boolean unreadFound = false;
+        if (storiesController.hasSelfStories()) {
+            peerIds.add(selfId);
+        }
+        final ArrayList<TL_stories.PeerStories> dialogListStories = storiesController.getDialogListStories();
+        for (int i = 0; i < dialogListStories.size(); i++) {
+            final TL_stories.PeerStories peerStories = dialogListStories.get(i);
+            if (peerStories == null || peerStories.peer == null) {
+                continue;
+            }
+            final long dialogId = DialogObject.getPeerDialogId(peerStories.peer);
+            if (dialogId == selfId || !storiesController.hasStories(dialogId)) {
+                continue;
+            }
+            peerIds.add(dialogId);
+            if (!unreadFound && storiesController.hasUnreadStories(dialogId)) {
+                position = peerIds.size() - 1;
+                unreadFound = true;
+            }
+        }
+        if (peerIds.isEmpty()) {
+            return;
+        }
+        getOrCreateStoryViewer().open(getContext(), null, peerIds, position, null, null, null, false);
+    }
+
     private void openWriteContacts() {
         Bundle args = new Bundle();
         args.putBoolean("destroyAfterSelect", true);
         presentFragment(new ContactsActivity(args));
+    }
+
+    //fix system back gesture on chats opens story recorder
+    public void openStoriesRecorderFromBack() {
+        openStoriesRecorder();
     }
 
     private void openStoriesRecorder() {
@@ -14165,7 +14254,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         final int additionalList = dp(48);
-        final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
+        final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight;
         final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
 
         final int actionBarHeight = actionBar.getMeasuredHeight()

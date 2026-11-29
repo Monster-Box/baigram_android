@@ -13,3 +13,8 @@ TMessagesProj_App/afat/
 TMessagesProj_AppHockeyApp/afat/
 TMessagesProj_AppStandalone/afat/
 TMessagesProj_AppHuawei/afat/
+# 根目录产物和调试截图，别再进仓库
+/*.apk
+/*.aab
+/*.log
+/*.png

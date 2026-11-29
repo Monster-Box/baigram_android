@@ -13,6 +13,7 @@ import android.text.TextPaint;
 import android.text.style.URLSpan;
 import android.view.View;
 
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLObject;
 
@@ -43,7 +44,8 @@ public class URLSpanNoUnderline extends URLSpan {
     public void onClick(View widget) {
         String url = getURL();
         if (url.startsWith("@")) {
-            Uri uri = Uri.parse("https://t.me/" + url.substring(1));
+            //fix: username links follow the configured display link
+            Uri uri = Uri.parse(AppLinks.url(url.substring(1)));
             Browser.openUrl(widget.getContext(), uri);
         } else {
             Browser.openUrl(widget.getContext(), url);

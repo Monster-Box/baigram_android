@@ -108,6 +108,11 @@ public class CustomPhoneKeyboardView extends ViewGroup {
             views[i] = new NumberButtonView(context, num, symbols);
             views[i].setOnClickListener(v -> {
                 checkFindEditText();
+                if (editText == null && onMissingEditText != null) {
+                    //fix: first entry may have no focused field, bind one then type
+                    onMissingEditText.run();
+                    checkFindEditText();
+                }
                 if (editText == null) return;
 
                 try {
@@ -218,6 +223,11 @@ public class CustomPhoneKeyboardView extends ViewGroup {
     public void setEditText(EditText editText) {
         this.editText = editText;
         dispatchBackWhenEmpty = false;
+    }
+
+    private Runnable onMissingEditText;
+    public void setOnMissingEditText(Runnable runnable) {
+        this.onMissingEditText = runnable;
     }
 
     @Override

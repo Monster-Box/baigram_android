@@ -6,6 +6,7 @@ import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
 import org.telegram.SQLite.SQLitePreparedStatement;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AppLinks;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
@@ -309,6 +310,7 @@ public class BusinessLinksController {
             if (TextUtils.equals(chatLink.link, slug) ||
                     TextUtils.equals(chatLink.link, "https://" + slug) ||
                     TextUtils.equals(chatLink.link, "https://t.me/m/" + slug) ||
+                    TextUtils.equals(chatLink.link, AppLinks.url("m/" + slug)) ||
                     TextUtils.equals(chatLink.link, "tg://message?slug=" + slug)) {
                 return chatLink;
             }

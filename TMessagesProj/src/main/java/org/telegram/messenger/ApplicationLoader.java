@@ -247,8 +247,28 @@ public class ApplicationLoader extends Application {
         SharedPrefsHelper.init(applicationContext);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();
-            //fix: bind custom dc address before any connection is created
-            ServerConfig.apply(a, ServerConfig.read(a));
+            //fix: 空账号槽别套内置服务器，否则会一直重连那个地址
+            final ServerConfig savedServer = ServerConfig.readSaved(a);
+            if (savedServer != null) {
+                ServerConfig.apply(a, savedServer);
+            } else if (UserConfig.getInstance(a).isClientActivated()) {
+                //fix: 老账号没存过服务器，先按 native 地址连，同时去 worker 拉最新地址
+                final int account = a;
+                ServerConfig.fetch(ServerConfig.DEFAULT_SERVER_ID, new ServerConfig.Callback() {
+                    @Override
+                    public void onResult(ServerConfig config) {
+                        if (config == null || !config.isValid()) {
+                            return;
+                        }
+                        ServerConfig.save(account, config);
+                        ServerConfig.applyNewBinding(account, config);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                    }
+                });
+            }
             MessagesController.getInstance(a);
             if (a == 0) {
                 SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(a).getCurrentTime() + "__";
