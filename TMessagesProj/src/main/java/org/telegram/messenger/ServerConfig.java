@@ -1,5 +1,6 @@
 package org.telegram.messenger;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.text.TextUtils;
@@ -59,6 +60,7 @@ public class ServerConfig {
     }
 
     private static final String REQUEST_URL = "https://server-worker.pages.dev/getserver?id=%s";
+    private static final String PREFS_NAME = "serverconf";
     private static final String KEY_ID = "server_id";
     private static final String KEY_IP = "server_ip";
     private static final String KEY_PORT = "server_port";
@@ -215,8 +217,13 @@ public class ServerConfig {
         }
     }
 
+    //fix own prefs file: UserConfig.clearConfig() wipes userconfing at every login
+    private static SharedPreferences prefs(int account) {
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME + account, Context.MODE_PRIVATE);
+    }
+
     public static void save(int account, ServerConfig config) {
-        SharedPreferences.Editor editor = UserConfig.getInstance(account).getPreferences().edit();
+        SharedPreferences.Editor editor = prefs(account).edit();
         if (config == null) {
             editor.remove(KEY_ID).remove(KEY_IP).remove(KEY_PORT).remove(KEY_PUBKEY).remove(KEY_NAME)
                     .remove(KEY_WS_IP).remove(KEY_WS_PORT).remove(KEY_DEEPLINK).remove(KEY_DFLINK)
@@ -246,7 +253,7 @@ public class ServerConfig {
 
     /** Only what the user has actually saved, null on a fresh install. */
     public static ServerConfig readSaved(int account) {
-        SharedPreferences preferences = UserConfig.getInstance(account).getPreferences();
+        SharedPreferences preferences = prefs(account);
         String id = preferences.getString(KEY_ID, null);
         String ip = preferences.getString(KEY_IP, null);
         int port = preferences.getInt(KEY_PORT, 0);
@@ -278,7 +285,8 @@ public class ServerConfig {
         if (config == null || !config.isValid()) {
             return;
         }
-        ConnectionsManager.getInstance(account).cleanup(true);
+        //fix resetKeys would delete the auth key and log the account out on next start
+        ConnectionsManager.getInstance(account).cleanup(false);
         apply(account, config);
     }
 }
